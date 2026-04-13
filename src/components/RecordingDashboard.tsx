@@ -4,7 +4,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DatasetImport } from './DatasetImport';
 import { useRecorder } from '@/hooks/useRecorder';
-import { AIPreviewButton } from './AIPreviewButton';
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,7 +31,6 @@ export function RecordingDashboard() {
   const [items, setItems] = useState<DatasetItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isSessionStarted, setIsSessionStarted] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
   
   const recorder = useRecorder();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -77,8 +75,6 @@ export function RecordingDashboard() {
       setCurrentIndex(newIndex);
       // Reset recorder for the new item
       recorder.resetRecording();
-      // If we already had a recording for this item, load it into recorder state manually
-      // but in this implementation, we just use the item's saved URL for playback
     }
   };
 
@@ -162,8 +158,7 @@ export function RecordingDashboard() {
                 {currentItem.sentence}
               </h2>
             </div>
-            
-            <AIPreviewButton sentence={currentItem.sentence} />
+            {/* AI Voice Preview removed */}
           </CardContent>
         </Card>
 
