@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -30,6 +29,7 @@ interface DatasetItem {
 export function RecordingDashboard() {
   const [items, setItems] = useState<DatasetItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [datasetName, setDatasetName] = useState('oraly_dataset');
   const [isSessionStarted, setIsSessionStarted] = useState(false);
   
   const recorder = useRecorder();
@@ -39,8 +39,9 @@ export function RecordingDashboard() {
   const progress = items.length > 0 ? ((currentIndex + 1) / items.length) * 100 : 0;
   const completedCount = items.filter(item => item.recordedBlob).length;
 
-  const handleImport = (newItems: DatasetItem[]) => {
+  const handleImport = (newItems: DatasetItem[], name: string) => {
     setItems(newItems);
+    setDatasetName(name);
     setIsSessionStarted(true);
     setCurrentIndex(0);
   };
@@ -53,7 +54,6 @@ export function RecordingDashboard() {
     }
   };
 
-  // Sync recorder blob with items state
   useEffect(() => {
     if (recorder.status === 'recorded' && recorder.audioBlob && recorder.audioUrl) {
       setItems(prev => {
@@ -68,12 +68,10 @@ export function RecordingDashboard() {
     }
   }, [recorder.status, recorder.audioBlob, recorder.audioUrl, currentIndex]);
 
-  // Handle navigation resets
   const navigate = (direction: 'next' | 'prev') => {
     const newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
     if (newIndex >= 0 && newIndex < items.length) {
       setCurrentIndex(newIndex);
-      // Reset recorder for the new item
       recorder.resetRecording();
     }
   };
@@ -103,7 +101,7 @@ export function RecordingDashboard() {
     const url = URL.createObjectURL(content);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `oraly_dataset_${new Date().getTime()}.zip`;
+    a.download = `${datasetName}.zip`;
     a.click();
   };
 
@@ -117,21 +115,20 @@ export function RecordingDashboard() {
 
   return (
     <div className="flex-1 flex flex-col max-w-5xl mx-auto w-full p-4 md:p-8 space-y-8">
-      {/* Header Info */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-primary flex items-center gap-2">
-            Oraly Studio <span className="text-sm font-normal text-muted-foreground px-2 py-0.5 bg-muted rounded">v1.0</span>
+            {datasetName} <span className="text-sm font-normal text-muted-foreground px-2 py-0.5 bg-muted rounded">Recording Studio</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Recording {currentIndex + 1} of {items.length}</p>
+          <p className="text-sm text-muted-foreground mt-1">Item {currentIndex + 1} of {items.length}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right hidden sm:block">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Progress</p>
-            <p className="text-sm font-bold">{completedCount} / {items.length} Complete</p>
+            <p className="text-sm font-bold">{completedCount} / {items.length} Recorded</p>
           </div>
           <Button variant="outline" size="sm" onClick={() => setIsSessionStarted(false)}>
-            <Settings2 className="w-4 h-4 mr-2" /> Change Dataset
+            <Settings2 className="w-4 h-4 mr-2" /> Session Settings
           </Button>
           <Button 
             className="bg-accent hover:bg-accent/90 text-accent-foreground" 
@@ -139,14 +136,13 @@ export function RecordingDashboard() {
             onClick={handleExport}
             disabled={completedCount === 0}
           >
-            <Download className="w-4 h-4 mr-2" /> Export All
+            <Download className="w-4 h-4 mr-2" /> Export ZIP
           </Button>
         </div>
       </div>
 
       <Progress value={progress} className="h-2" />
 
-      {/* Main Recording Interface */}
       <div className="flex-1 flex flex-col items-center justify-center gap-8 py-12">
         <Card className="w-full bg-white shadow-xl border-none overflow-hidden">
           <CardContent className="p-8 md:p-16 flex flex-col items-center text-center space-y-8">
@@ -158,13 +154,10 @@ export function RecordingDashboard() {
                 {currentItem.sentence}
               </h2>
             </div>
-            {/* AI Voice Preview removed */}
           </CardContent>
         </Card>
 
-        {/* Action Controls */}
         <div className="grid grid-cols-1 md:grid-cols-3 w-full items-center gap-8">
-          {/* Previous Button */}
           <div className="flex justify-center md:justify-end">
             <Button 
               variant="ghost" 
@@ -177,7 +170,6 @@ export function RecordingDashboard() {
             </Button>
           </div>
 
-          {/* Record Central Control */}
           <div className="flex flex-col items-center gap-4">
             <div className="relative">
               <Button
@@ -209,7 +201,6 @@ export function RecordingDashboard() {
             </p>
           </div>
 
-          {/* Next Button */}
           <div className="flex justify-center md:justify-start">
             <Button 
               variant="ghost" 
@@ -223,7 +214,6 @@ export function RecordingDashboard() {
           </div>
         </div>
 
-        {/* Playback and Rerecord Bar */}
         {(currentItem.recordedUrl || recorder.audioUrl) && recorder.status !== 'recording' && (
           <div className="flex items-center gap-4 animate-in fade-in slide-in-from-bottom-4">
             <Button variant="outline" onClick={playBack} className="rounded-full px-6">
@@ -238,7 +228,6 @@ export function RecordingDashboard() {
 
       <audio ref={audioRef} className="hidden" />
 
-      {/* Shortcuts Help */}
       <div className="hidden md:flex justify-center gap-6 text-[10px] text-muted-foreground uppercase tracking-widest font-bold">
         <span className="flex items-center gap-1.5"><kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm">Space</kbd> Record/Stop</span>
         <span className="flex items-center gap-1.5"><kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm">←</kbd> Previous</span>

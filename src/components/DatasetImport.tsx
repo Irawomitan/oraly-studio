@@ -1,12 +1,13 @@
-
 "use client";
 
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Upload, FileText } from 'lucide-react';
+import { Upload, FileText, ClipboardList } from 'lucide-react';
 
 interface DatasetItem {
   id: string;
@@ -14,16 +15,16 @@ interface DatasetItem {
 }
 
 interface DatasetImportProps {
-  onImport: (items: DatasetItem[]) => void;
+  onImport: (items: DatasetItem[], datasetName: string) => void;
 }
 
 export function DatasetImport({ onImport }: DatasetImportProps) {
   const [pasteData, setPasteData] = useState('');
+  const [datasetName, setDatasetName] = useState('my_dataset');
   
   const handlePasteImport = () => {
     const lines = pasteData.trim().split('\n');
     const items: DatasetItem[] = lines.map((line, index) => {
-      // Split by tab or multiple spaces
       const parts = line.split(/\t|\s{2,}/);
       if (parts.length >= 2) {
         return { id: parts[0].trim(), sentence: parts.slice(1).join(' ').trim() };
@@ -32,7 +33,7 @@ export function DatasetImport({ onImport }: DatasetImportProps) {
     });
     
     if (items.length > 0) {
-      onImport(items);
+      onImport(items, datasetName || 'dataset');
     }
   };
 
@@ -45,14 +46,13 @@ export function DatasetImport({ onImport }: DatasetImportProps) {
       const content = event.target?.result as string;
       const lines = content.trim().split(/\r?\n/);
       const items: DatasetItem[] = lines.map((line, index) => {
-        // Try splitting by comma for CSV or tab
         const parts = line.includes('\t') ? line.split('\t') : line.split(',');
         if (parts.length >= 2) {
           return { id: parts[0].trim(), sentence: parts.slice(1).join(' ').trim() };
         }
         return { id: `line-${index + 1}`, sentence: line.trim() };
       });
-      onImport(items);
+      onImport(items, datasetName || file.name.split('.')[0]);
     };
     reader.readAsText(file);
   };
@@ -61,13 +61,27 @@ export function DatasetImport({ onImport }: DatasetImportProps) {
     <Card className="w-full max-w-2xl mx-auto shadow-lg border-primary/10">
       <CardHeader>
         <CardTitle className="text-2xl font-headline text-primary">Initialize Dataset</CardTitle>
-        <CardDescription>Upload a spreadsheet or paste your tab-separated text to begin recording.</CardDescription>
+        <CardDescription>Configure your recording session settings and data.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-6">
+        <div className="space-y-2">
+          <Label htmlFor="dataset-name" className="text-sm font-medium">Dataset Name</Label>
+          <Input 
+            id="dataset-name"
+            placeholder="e.g. medical_prompts_v1" 
+            value={datasetName}
+            onChange={(e) => setDatasetName(e.target.value)}
+            className="font-medium"
+          />
+          <p className="text-xs text-muted-foreground">This will be the name of your exported ZIP file.</p>
+        </div>
+
+        <div className="h-px bg-border" />
+
         <Tabs defaultValue="paste" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="paste" className="flex items-center gap-2">
-              <ClipboardText className="w-4 h-4" /> Paste Data
+              <ClipboardList className="w-4 h-4" /> Paste Data
             </TabsTrigger>
             <TabsTrigger value="upload" className="flex items-center gap-2">
               <Upload className="w-4 h-4" /> Upload File
@@ -76,11 +90,11 @@ export function DatasetImport({ onImport }: DatasetImportProps) {
           
           <TabsContent value="paste" className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
-                Paste IDs and sentences (ID then TAB then sentence)
-              </label>
+              <Label className="text-sm font-medium text-muted-foreground">
+                Paste IDs and sentences (ID [TAB] sentence)
+              </Label>
               <Textarea 
-                placeholder="001\tThis is the first sentence to record.\n002\tAnd here is the second one." 
+                placeholder="001&#9;This is the first sentence to record.&#10;002&#9;And here is the second one." 
                 className="min-h-[200px] font-mono text-sm"
                 value={pasteData}
                 onChange={(e) => setPasteData(e.target.value)}
@@ -118,27 +132,5 @@ export function DatasetImport({ onImport }: DatasetImportProps) {
         </Tabs>
       </CardContent>
     </Card>
-  );
-}
-
-function ClipboardText({ className }: { className?: string }) {
-  return (
-    <svg 
-      className={className} 
-      xmlns="http://www.w3.org/2000/svg" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-      <path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1Z" />
-      <path d="M12 11h4" />
-      <path d="M12 16h4" />
-      <path d="M8 11h.01" />
-      <path d="M8 16h.01" />
-    </svg>
   );
 }
