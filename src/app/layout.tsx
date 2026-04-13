@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Oraly - Your Dataset Recording Studio',
-  description: 'Turn your text datasets into high-quality audio recordings with AI assistance.',
+  description: 'Turn your text datasets into high-quality audio recordings.',
 };
 
 export default function RootLayout({
